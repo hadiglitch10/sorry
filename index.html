@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I'm Sorry</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =============================================
+       BASE & RESET
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0b1e;
+      --surface:   #16122e;
+      --accent:    #c084fc;
+      --accent2:   #f472b6;
+      --gold:      #fbbf24;
+      --text:      #e2d9f3;
+      --muted:     #9c8ab8;
+      --glow:      rgba(192,132,252,0.35);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Lato', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3 { font-family: 'Playfair Display', serif; }
+
+    /* =============================================
+       CANVAS BACKGROUND
+    ============================================= */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* =============================================
+       SECTIONS WRAPPER
+    ============================================= */
+    .page { position: relative; z-index: 1; }
+
+    /* =============================================
+       INTRO SCREEN
+    ============================================= */
+    #intro {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    #intro.hidden {
+      opacity: 0;
+      transform: translateY(-40px);
+      pointer-events: none;
+    }
+
+    .intro-her-name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(3rem, 12vw, 7rem);
+      font-style: italic;
+      background: linear-gradient(135deg, var(--accent), var(--accent2), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      opacity: 0;
+      animation: fadeInDown 1.4s ease 0.4s forwards;
+      text-shadow: none;
+      filter: drop-shadow(0 0 30px var(--glow));
+    }
+
+    .intro-subtitle {
+      font-size: clamp(1rem, 3vw, 1.4rem);
+      color: var(--muted);
+      margin-top: 1rem;
+      letter-spacing: 0.15em;
+      opacity: 0;
+      animation: fadeInUp 1.2s ease 1.4s forwards;
+    }
+
+    .intro-divider {
+      width: 80px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      margin: 2rem auto;
+      opacity: 0;
+      animation: fadeIn 1s ease 2.2s forwards;
+    }
+
+    .btn-continue {
+      opacity: 0;
+      animation: fadeInUp 1s ease 2.6s forwards;
+      margin-top: 1rem;
+      padding: 0.85rem 2.5rem;
+      border: 2px solid var(--accent);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--accent);
+      font-family: 'Lato', sans-serif;
+      font-size: 1rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 20px rgba(192,132,252,0.15);
+    }
+
+    .btn-continue:hover {
+      background: var(--accent);
+      color: var(--bg);
+      box-shadow: 0 0 40px var(--glow);
+      transform: scale(1.05);
+    }
+
+    /* =============================================
+       MAIN CONTENT (hidden until Continue)
+    ============================================= */
+    #mainContent {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+      pointer-events: none;
+    }
+
+    #mainContent.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: all;
+    }
+
+    /* =============================================
+       SECTION SHARED
+    ============================================= */
+    section {
+      padding: 5rem 1.5rem;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      text-align: center;
+      margin-bottom: 3rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* =============================================
+       ENVELOPE / LETTER SECTION
+    ============================================= */
+    #apology {
+      padding-top: 6rem;
+    }
+
+    .envelope-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 2rem;
+      perspective: 800px;
+    }
+
+    .envelope {
+      width: min(340px, 90vw);
+      height: 220px;
+      position: relative;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.1s;
+    }
+
+    .envelope:hover { transform: scale(1.03); }
+
+    /* Envelope body */
+    .env-body {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #1e1640, #2a1f50);
+      border-radius: 4px 4px 8px 8px;
+      border: 1.5px solid rgba(192,132,252,0.3);
+      position: absolute;
+      box-shadow: 0 8px 40px rgba(192,132,252,0.2);
+      overflow: hidden;
+    }
+
+    /* Bottom V fold */
+    .env-bottom {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 60%;
+      background: linear-gradient(175deg, #231d45, #1a1535);
+      clip-path: polygon(0 100%, 50% 0, 100% 100%);
+      border-top: 1.5px solid rgba(192,132,252,0.2);
+    }
+
+    /* Left and right triangles */
+    .env-left {
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 52%;
+      height: 100%;
+      background: linear-gradient(200deg, #1c1640, #201840);
+      clip-path: polygon(0 0, 0 100%, 100% 100%);
+    }
+
+    .env-right {
+      position: absolute;
+      bottom: 0; right: 0;
+      width: 52%;
+      height: 100%;
+      background: linear-gradient(160deg, #231d48, #1c1638);
+      clip-path: polygon(100% 0, 0 100%, 100% 100%);
+    }
+
+    /* Flap (top triangle) */
+    .env-flap {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 55%;
+      background: linear-gradient(180deg, #2d2258, #1e1840);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-bottom: 1.5px solid rgba(192,132,252,0.25);
+      transform-origin: top center;
+      transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 5;
+    }
+
+    .envelope.open .env-flap {
+      transform: rotateX(180deg);
+    }
+
+    /* Heart seal */
+    .env-seal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.6rem;
+      z-index: 6;
+      transition: opacity 0.3s ease 0.4s;
+    }
+
+    .envelope.open .env-seal { opacity: 0; }
+
+    /* Open hint */
+    .env-hint {
+      position: absolute;
+      bottom: -32px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+      animation: pulse 2s infinite;
+    }
+
+    /* Letter */
+    .letter {
+      max-width: 600px;
+      margin: 2.5rem auto 0;
+      background: linear-gradient(160deg, #1a1535, #221944);
+      border: 1px solid rgba(192,132,252,0.2);
+      border-radius: 12px;
+      padding: 2.5rem 2rem;
+      box-shadow: 0 4px 40px rgba(192,132,252,0.1);
+      line-height: 1.9;
+      font-size: 1.05rem;
+      color: var(--text);
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease 0.5s, transform 0.6s ease 0.5s;
+    }
+
+    .letter::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+
+    .letter.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .letter-greeting {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-style: italic;
+      color: var(--accent2);
+      margin-bottom: 1rem;
+    }
+
+    .letter-sign {
+      margin-top: 2rem;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      color: var(--accent);
+      text-align: right;
+    }
+
+    /* Floating heart beside letter */
+    .float-heart {
+      position: absolute;
+      right: -20px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 2rem;
+      animation: floatHeart 3s ease-in-out infinite;
+      display: none;
+    }
+
+    @media (min-width: 700px) { .float-heart { display: block; } }
+
+    /* =============================================
+       REASONS SECTION
+    ============================================= */
+    #reasons { padding-top: 2rem; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card-outer {
+      height: 200px;
+      perspective: 900px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card-outer:hover .card-inner,
+    .card-outer.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .card-front {
+      background: linear-gradient(145deg, #1e1a40, #2b2055);
+      border: 1px solid rgba(192,132,252,0.25);
+      box-shadow: 0 4px 24px rgba(192,132,252,0.1);
+    }
+
+    .card-back {
+      background: linear-gradient(145deg, #2d1f55, #3a1060);
+      border: 1px solid rgba(244,114,182,0.3);
+      transform: rotateY(180deg);
+      box-shadow: 0 4px 24px rgba(244,114,182,0.15);
+    }
+
+    .card-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      filter: drop-shadow(0 0 8px var(--glow));
+    }
+
+    .card-label {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .card-reason {
+      font-size: 0.95rem;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* =============================================
+       FORGIVENESS SECTION
+    ============================================= */
+    #forgive {
+      text-align: center;
+      padding: 4rem 1.5rem 6rem;
+    }
+
+    .btn-forgive {
+      display: inline-block;
+      padding: 1.1rem 3rem;
+      font-size: 1.2rem;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      background: linear-gradient(135deg, #7c3aed, #db2777);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(192,132,252,0.4), 0 0 60px rgba(192,132,252,0.15);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      animation: glow-pulse 2.5s ease-in-out infinite;
+    }
+
+    .btn-forgive:hover {
+      transform: scale(1.07);
+      box-shadow: 0 0 50px rgba(192,132,252,0.6), 0 0 100px rgba(192,132,252,0.2);
+    }
+
+    .btn-notyet {
+      display: block;
+      margin: 1.5rem auto 0;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: color 0.2s;
+    }
+
+    .btn-notyet:hover { color: #60a5fa; }
+
+    /* Response messages */
+    .response-msg {
+      display: none;
+      margin-top: 2.5rem;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.3rem, 4vw, 2rem);
+      animation: fadeInUp 0.8s ease forwards;
+    }
+
+    .response-msg.yes-msg { color: var(--gold); }
+    .response-msg.no-msg  { color: #60a5fa; }
+
+    /* =============================================
+       RAIN OVERLAY
+    ============================================= */
+    #rainCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    #rainCanvas.active { opacity: 1; }
+
+    /* =============================================
+       CONFETTI CANVAS
+    ============================================= */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      pointer-events: none;
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    footer {
+      text-align: center;
+      padding: 3rem 1rem 4rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      border-top: 1px solid rgba(192,132,252,0.1);
+      position: relative;
+      z-index: 1;
+    }
+
+    footer span {
+      color: var(--accent2);
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+    }
+
+    /* =============================================
+       ANIMATIONS
+    ============================================= */
+    @keyframes fadeIn       { to { opacity: 1; } }
+    @keyframes fadeInDown   { from { opacity:0; transform:translateY(-30px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeInUp     { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulse        { 0%,100%{opacity:.4} 50%{opacity:1} }
+    @keyframes floatHeart   { 0%,100%{transform:translateY(-50%) scale(1)} 50%{transform:translateY(calc(-50% - 12px)) scale(1.15)} }
+    @keyframes glow-pulse   {
+      0%,100% { box-shadow: 0 0 30px rgba(192,132,252,0.4), 0 0 60px rgba(192,132,252,0.15); }
+      50%     { box-shadow: 0 0 50px rgba(192,132,252,0.7), 0 0 100px rgba(192,132,252,0.3); }
+    }
+
+    /* Scroll-reveal utility */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<!-- =============================================
+     CANVAS LAYERS
+============================================= -->
+<canvas id="bgCanvas"></canvas>
+<canvas id="rainCanvas"></canvas>
+<canvas id="confettiCanvas"></canvas>
+
+<!-- =============================================
+     INTRO SCREEN
+============================================= -->
+<div class="page" id="intro">
+  <h1 class="intro-her-name" id="introName"><!-- filled by JS --></h1>
+  <p class="intro-subtitle">I need to tell you something...</p>
+  <div class="intro-divider"></div>
+  <button class="btn-continue" id="btnContinue">Continue ✨</button>
+</div>
+
+<!-- =============================================
+     MAIN CONTENT
+============================================= -->
+<div id="mainContent" class="page">
+
+  <!-- ── APOLOGY / ENVELOPE ── -->
+  <section id="apology">
+    <h2 class="section-title reveal">A Letter From My Heart</h2>
+
+    <div class="envelope-wrapper reveal">
+      <div class="envelope" id="envelope">
+        <div class="env-body"></div>
+        <div class="env-left"></div>
+        <div class="env-right"></div>
+        <div class="env-bottom"></div>
+        <div class="env-flap"></div>
+        <div class="env-seal">💜</div>
+        <div class="env-hint">tap to open</div>
+      </div>
+    </div>
+
+    <div style="position:relative; max-width:600px; margin:0 auto;">
+      <div class="float-heart">💜</div>
+      <div class="letter" id="letter">
+        <p class="letter-greeting" id="letterGreeting"><!-- filled by JS --></p>
+        <!-- EDIT THIS: apology text is set via CONFIG.apologyText -->
+        <p id="letterBody"></p>
+        <p class="letter-sign" id="letterSign"><!-- filled by JS --></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── REASONS ── -->
+  <section id="reasons">
+    <h2 class="section-title reveal">Why You Mean Everything to Me</h2>
+    <div class="cards-grid" id="cardsGrid">
+      <!-- filled by JS from CONFIG.reasons -->
+    </div>
+  </section>
+
+  <!-- ── FORGIVENESS ── -->
+  <section id="forgive">
+    <h2 class="section-title reveal" style="margin-bottom:2rem;">So...</h2>
+    <button class="btn-forgive" id="btnForgive">Do you forgive me? 💛</button>
+    <button class="btn-notyet" id="btnNotYet">Not yet...</button>
+
+    <p class="response-msg yes-msg" id="yesMsg"><!-- filled by JS --></p>
+    <p class="response-msg no-msg"  id="noMsg">I'll keep trying 💙</p>
+  </section>
+
+  <!-- ── FOOTER ── -->
+  <footer id="siteFooter">
+    <!-- filled by JS -->
+  </footer>
+
+</div><!-- end #mainContent -->
+
+<script>
+/* ==============================================
+   CONFIG — EDIT EVERYTHING HERE
+   ============================================== */
+const CONFIG = {
+  herName:        "esraa",           // EDIT THIS: her name
+  yourName:       "hadi",            // EDIT THIS: your name
+  date:           "March 28, 2026",  // EDIT THIS: date shown in footer
+  apologyText:    "I'm so sorry for everything ya nunu you mean a lot to me w ana bgd bhbk awy matez3alesh meny bgd", // EDIT THIS: your apology message
+  forgivenMessage:"Thank you baby 🥺 I promise to do better 💜", // EDIT THIS: message on forgiveness
+  // EDIT THIS: each reason has an icon + short front label + a back detail
+  reasons: [
+    { icon: "🌸", label: "Your smile",    detail: "It lights up every room and every corner of my heart." },
+    { icon: "🌙", label: "Your patience", detail: "You have more grace than I deserve, and I don't take it lightly." },
+    { icon: "✨", label: "The way you laugh", detail: "It's the best sound in the whole world. I mean it." },
+    { icon: "💫", label: "Your strength",  detail: "You inspire me every single day without even trying." },
+    { icon: "🌹", label: "Being you",      detail: "There is no one like you. There never will be." },
+  ]
+};
+
+/* ==============================================
+   POPULATE DOM FROM CONFIG
+============================================= */
+document.getElementById('introName').textContent        = CONFIG.herName;
+document.getElementById('letterGreeting').textContent   = `My dearest ${CONFIG.herName},`;
+document.getElementById('letterBody').textContent       = CONFIG.apologyText;
+document.getElementById('letterSign').textContent       = `— ${CONFIG.yourName}, always 💜`;
+document.getElementById('yesMsg').textContent           = CONFIG.forgivenMessage;
+document.getElementById('siteFooter').innerHTML =
+  `<span>${CONFIG.herName}</span> &nbsp;•&nbsp; — <span>${CONFIG.yourName}</span>, ${CONFIG.date}`;
+
+/* Build reason cards */
+const grid = document.getElementById('cardsGrid');
+CONFIG.reasons.forEach(r => {
+  const outer = document.createElement('div');
+  outer.className = 'card-outer reveal';
+  outer.innerHTML = `
+    <div class="card-inner">
+      <div class="card-face card-front">
+        <div class="card-icon">${r.icon}</div>
+        <div class="card-label">${r.label}</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="card-reason">${r.detail}</div>
+      </div>
+    </div>`;
+  // touch toggle for mobile
+  outer.addEventListener('click', () => outer.classList.toggle('flipped'));
+  grid.appendChild(outer);
+});
+
+/* ==============================================
+   FLOATING HEART BACKGROUND (canvas)
+============================================= */
+(function bgCanvas() {
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function heartPath(cx, cy, size) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(size, size);
+    ctx.beginPath();
+    ctx.moveTo(0, -0.5);
+    ctx.bezierCurveTo(0.5, -1.1,  1.2, -0.4,  1.2,  0.2);
+    ctx.bezierCurveTo(1.2,  0.8,  0.6,  1.2,  0,    1.6);
+    ctx.bezierCurveTo(-0.6, 1.2, -1.2,  0.8, -1.2,  0.2);
+    ctx.bezierCurveTo(-1.2,-0.4, -0.5, -1.1,  0,   -0.5);
+    ctx.closePath();
+    ctx.restore();
+  }
+
+  function Particle() {
+    this.x     = Math.random() * W;
+    this.y     = H + 20;
+    this.size  = 6 + Math.random() * 14;
+    this.speed = 0.4 + Math.random() * 0.7;
+    this.drift = (Math.random() - 0.5) * 0.4;
+    this.alpha = 0.08 + Math.random() * 0.18;
+    this.rot   = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 0.01;
+    this.hue   = 260 + Math.random() * 60; // purple to pink
+  }
+
+  for (let i = 0; i < 35; i++) {
+    const p = new Particle();
+    p.y = Math.random() * H; // spread initial positions
+    particles.push(p);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      p.y     -= p.speed;
+      p.x     += p.drift;
+      p.rot   += p.rotSpeed;
+      if (p.y < -30) { Object.assign(p, new Particle()); p.x = Math.random() * W; }
+
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      heartPath(0, 0, p.size * 0.055);
+      ctx.fillStyle = `hsl(${p.hue}, 80%, 70%)`;
+      ctx.fill();
+      ctx.restore();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ==============================================
+   INTRO → MAIN TRANSITION
+============================================= */
+document.getElementById('btnContinue').addEventListener('click', () => {
+  const intro = document.getElementById('intro');
+  const main  = document.getElementById('mainContent');
+  intro.classList.add('hidden');
+  setTimeout(() => {
+    intro.style.display = 'none';
+    main.classList.add('visible');
+    initScrollReveal();
+  }, 850);
+});
+
+/* ==============================================
+   SCROLL REVEAL
+============================================= */
+function initScrollReveal() {
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('shown');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+}
+
+/* ==============================================
+   ENVELOPE OPEN
+============================================= */
+const envelope = document.getElementById('envelope');
+const letter   = document.getElementById('letter');
+
+envelope.addEventListener('click', () => {
+  envelope.classList.add('open');
+  envelope.querySelector('.env-hint').style.display = 'none';
+  setTimeout(() => letter.classList.add('visible'), 500);
+});
+
+/* ==============================================
+   FORGIVENESS BUTTONS
+============================================= */
+document.getElementById('btnForgive').addEventListener('click', () => {
+  document.getElementById('yesMsg').style.display = 'block';
+  document.getElementById('noMsg').style.display  = 'none';
+  stopRain();
+  launchConfetti();
+});
+
+document.getElementById('btnNotYet').addEventListener('click', () => {
+  document.getElementById('noMsg').style.display  = 'block';
+  document.getElementById('yesMsg').style.display = 'none';
+  startRain();
+});
+
+/* ==============================================
+   CONFETTI
+============================================= */
+function launchConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx    = canvas.getContext('2d');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const pieces = Array.from({length: 160}, () => ({
+    x:      Math.random() * canvas.width,
+    y:      -10 - Math.random() * 200,
+    vx:     (Math.random() - 0.5) * 5,
+    vy:     3 + Math.random() * 4,
+    size:   6 + Math.random() * 8,
+    color:  ['#c084fc','#f472b6','#fbbf24','#a78bfa','#fb7185','#34d399'][Math.floor(Math.random()*6)],
+    rot:    Math.random() * 360,
+    rotV:   (Math.random()-0.5)*6,
+    isHeart: Math.random() > 0.5
+  }));
+
+  let frame = 0;
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.x  += p.vx;
+      p.y  += p.vy;
+      p.vy += 0.06;
+      p.rot += p.rotV;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      if (p.isHeart) {
+        ctx.font = `${p.size * 2}px serif`;
+        ctx.fillText('💜', -p.size, p.size);
+      } else {
+        ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.5);
+      }
+      ctx.restore();
+    });
+    frame++;
+    if (frame < 220) requestAnimationFrame(tick);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  tick();
+}
+
+/* ==============================================
+   RAIN
+============================================= */
+let rainAF = null;
+let rainActive = false;
+
+function startRain() {
+  if (rainActive) return;
+  rainActive = true;
+  const canvas = document.getElementById('rainCanvas');
+  const ctx    = canvas.getContext('2d');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  canvas.classList.add('active');
+
+  const drops = Array.from({length: 100}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    len: 12 + Math.random() * 20,
+    speed: 6 + Math.random() * 8,
+    alpha: 0.2 + Math.random() * 0.4
+  }));
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drops.forEach(d => {
+      d.y += d.speed;
+      if (d.y > canvas.height) { d.y = -d.len; d.x = Math.random() * canvas.width; }
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - 1, d.y + d.len);
+      ctx.strokeStyle = `rgba(96,165,250,${d.alpha})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+    if (rainActive) rainAF = requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  draw();
+}
+
+function stopRain() {
+  rainActive = false;
+  cancelAnimationFrame(rainAF);
+  const canvas = document.getElementById('rainCanvas');
+  canvas.classList.remove('active');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+}
+</script>
+</body>
+</html>
